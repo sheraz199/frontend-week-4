@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>Quiz Template | Nexus Academy</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- NEXUS ACADEMY THEME --- */
+        :root {
+            --primary-bg: #0f172a; 
+            --card-bg: #1e293b; 
+            --accent-color: #0d6efd; 
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+        }
+
+        body {
+            background-color: var(--primary-bg);
+            font-family: 'Inter', sans-serif;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .quiz-container {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 800px;
+            overflow: hidden;
+        }
+
+        .quiz-header { padding: 30px; border-bottom: 1px solid var(--border-color); }
+        .course-badge { color: #60a5fa; font-weight: 700; font-size: 0.85rem; letter-spacing: 1px; text-transform: uppercase; }
+        .progress-container { height: 8px; background-color: rgba(255,255,255,0.1); border-radius: 4px; margin-top: 20px; overflow: hidden; }
+        .progress-bar-custom { height: 100%; background-color: var(--accent-color); transition: width 0.3s ease; }
+
+        .quiz-body { padding: 40px 30px; min-height: 350px; }
+        .question-text { font-size: 1.5rem; font-weight: 700; margin-bottom: 30px; line-height: 1.4; }
+        
+        .option-btn {
+            display: block; width: 100%; text-align: left;
+            background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color);
+            color: var(--text-main); padding: 15px 20px; border-radius: 10px;
+            margin-bottom: 15px; font-size: 1.1rem; transition: all 0.2s ease; cursor: pointer;
+        }
+        .option-btn:hover { background-color: rgba(255,255,255,0.08); }
+        .option-btn.selected { background-color: rgba(13, 110, 253, 0.15); border-color: var(--accent-color); color: #fff; box-shadow: 0 0 0 2px rgba(13,110,253,0.3); }
+
+        .navigator-section { padding: 0 30px 20px 30px; }
+        .nav-box {
+            width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+            border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer;
+            font-weight: 600; font-size: 0.9rem; transition: 0.2s; 
+            background: rgba(255,255,255,0.03); color: var(--text-muted);
+        }
+        .nav-box:hover { background: rgba(255,255,255,0.1); }
+        .nav-box.answered { background: rgba(13, 110, 253, 0.2); border-color: var(--accent-color); color: #fff; }
+        .nav-box.current { box-shadow: 0 0 0 2px #fff; border-color: #fff; color: #fff; }
+
+        .quiz-footer {
+            padding: 20px 30px; border-top: 1px solid var(--border-color);
+            display: flex; justify-content: space-between; align-items: center;
+            background-color: rgba(0,0,0,0.1);
+        }
+
+        .results-screen { display: none; text-align: center; padding: 60px 30px; }
+        .score-circle {
+            width: 180px; height: 180px; border-radius: 50%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            margin: 0 auto 30px auto; font-size: 2.2rem; font-weight: 800; border: 8px solid;
+            background-color: rgba(0,0,0,0.2); line-height: 1;
+        }
+        .score-circle i { font-size: 3.5rem; margin-bottom: 5px; }
+        .score-pass { border-color: var(--success-color); color: var(--success-color); }
+        .score-fail { border-color: var(--danger-color); color: var(--danger-color); }
+        
+        .btn-close-custom { position: absolute; top: 20px; right: 20px; font-size: 1.5rem; color: var(--text-muted); cursor: pointer; transition: 0.2s; }
+        .btn-close-custom:hover { color: #fff; }
+
+        @media (max-width: 576px) {
+            .quiz-header { padding: 20px; }
+            .quiz-body { padding: 30px 20px; min-height: auto; }
+            .navigator-section { padding: 0 20px 20px 20px; }
+            .quiz-footer { padding: 20px; flex-direction: column; gap: 10px; }
+            .quiz-footer button { width: 100%; }
+            .question-text { font-size: 1.25rem; }
+            .btn-close-custom { top: 15px; right: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container position-relative">
+        <i class="bi bi-x-lg btn-close-custom" onclick="closeQuiz()"></i>
+
+        <div id="quizUI">
+            <div class="quiz-header pt-4">
+                
+                <span class="course-badge">Week 4 Assessment</span>
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <h3 class="mb-0 fw-bold">React Essentials</h3>
+                    <span class="badge bg-secondary rounded-pill px-3 py-2" id="questionTracker">Question 1 of X</span>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-bar-custom" id="progressBar" style="width: 5%;"></div>
+                </div>
+            </div>
+
+            <div class="quiz-body">
+                <div class="question-text" id="questionText">Loading question...</div>
+                <div id="optionsContainer"></div>
+            </div>
+
+            <div class="navigator-section border-top pt-4">
+                <h6 class="text-muted mb-3" style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Question Navigator (Click to jump)</h6>
+                <div id="questionNavigator" class="d-flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="quiz-footer">
+                <button class="btn btn-outline-light fw-bold px-4 rounded-pill" id="prevBtn" onclick="changeQuestion(-1)" disabled>
+                    <i class="bi bi-arrow-left me-2"></i>Previous
+                </button>
+                <button class="btn btn-primary fw-bold px-4 rounded-pill" id="nextBtn" onclick="changeQuestion(1)">
+                    Next<i class="bi bi-arrow-right ms-2"></i>
+                </button>
+                <button class="btn btn-success fw-bold px-4 rounded-pill d-none" id="submitBtn" onclick="submitQuiz()">
+                    <i class="bi bi-check-circle-fill me-2"></i>Submit Quiz
+                </button>
+            </div>
+        </div>
+
+        <div id="resultsUI" class="results-screen">
+            <h2 class="fw-bold mb-4" id="resultGreeting">Assessment Complete</h2>
+            <div class="score-circle" id="scoreCircle"></div>
+            <h4 class="text-white mb-3" id="scoreFraction">You scored X out of Y</h4>
+            <p class="lead text-muted mb-5 px-md-5" id="resultMessage" style="font-size: 1.1rem;"></p>
+            <div id="actionButtons"></div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================================
+        // ⬇️ EDIT YOUR QUIZ QUESTIONS HERE ⬇️
+        // ============================================================================
+        // INSTRUCTIONS:
+        // 1. You can add as many questions as you want. The system handles the math.
+        // 2. The 'answer' number is the index of the correct option (0, 1, 2, or 3).
+        // 3. Remember to put a comma after every question bracket `},` except the last one.
+        
+        const quizData = [
+            { 
+                question: "What is the primary performance issue with manipulating the Real DOM directly?", 
+                options: [
+                    "It is too secure to modify easily", 
+                    "It is slow because it requires recalculating layouts and repainting the screen", 
+                    "It cannot run in modern web browsers", 
+                    "It requires a server connection for every update"
+                ], 
+                answer: 1 
+            },
+            { 
+                question: "How do modern frameworks like React and Vue update the screen so quickly?", 
+                options: [
+                    "By reloading the entire page", 
+                    "By using a lightweight Virtual DOM", 
+                    "By deleting the Real DOM completely", 
+                    "By converting JavaScript into CSS"
+                ], 
+                answer: 1 
+            },
+            { 
+                question: "What is the process of comparing the old Virtual DOM with the new Virtual DOM called?", 
+                options: [
+                    "Diffing", 
+                    "Patching", 
+                    "Compiling", 
+                    "Rendering"
+                ], 
+                answer: 0 
+            },
+            { 
+                question: "Frameworks allow you to tell the code WHAT you want the UI to look like, rather than HOW to build it step-by-step. What is this programming style called?", 
+                options: [
+                    "Imperative Programming", 
+                    "Object-Oriented Programming", 
+                    "Declarative Programming", 
+                    "Procedural Programming"
+                ], 
+                answer: 2 
+            },
+            { 
+                question: "Why is changing the Virtual DOM instantly fast?", 
+                options: [
+                    "It runs on the backend server", 
+                    "It is just a lightweight JavaScript object living in memory", 
+                    "It bypasses the computer's CPU", 
+                    "It only uses HTML and ignores CSS"
+                ], 
+                answer: 1 
+            },
+            { 
+                question: "What does JSX allow frontend developers to do?", 
+                options: [
+                    "Write database queries in HTML", 
+                    "Write HTML structure directly inside JavaScript files", 
+                    "Animate CSS automatically", 
+                    "Compile Python code in the browser"
+                ], 
+                answer: 1 
+            },
+            { 
+                question: "Which of the following is a strict rule when writing JSX?", 
+                options: [
+                    "Variables must be written in uppercase", 
+                    "You cannot use CSS styles", 
+                    "You must return a single parent element or Fragment", 
+                    "You cannot use JavaScript functions"
+                ], 
+                answer: 2 
+            },
+            { 
+                question: "Why must we use `className` instead of `class` when styling elements in JSX?", 
+                options: [
+                    "Because CSS does not support the word 'class' anymore", 
+                    "Because 'class' is a reserved keyword in JavaScript", 
+                    "Because 'className' processes faster in the browser", 
+                    "Because React created a brand new CSS standard"
+                ], 
+                answer: 1 
+            },
+            { 
+                question: "How do you inject a live JavaScript variable or mathematical calculation into JSX markup?", 
+                options: [
+                    "Inside square brackets [ ]", 
+                    "Inside parentheses ( )", 
+                    "Inside curly braces { }", 
+                    "Inside quotation marks \" \""
+                ], 
+                answer: 2 
+            },
+            { 
+                question: "What is a 'Component' in a modern frontend framework?", 
+                options: [
+                    "A database table", 
+                    "A server-side script", 
+                    "A reusable JavaScript function that returns UI (JSX)", 
+                    "A CSS stylesheet"
+                ], 
+                answer: 2 
+            },
+            { 
+                question: "If you want to return multiple elements in JSX without adding an extra unnecessary `<div>` to the Real DOM, what should you wrap them in?", 
+                options: [
+                    "A Section <section>", 
+                    "A Span <span>", 
+                    "A Fragment <> </>", 
+                    "An Article <article>"
+                ], 
+                answer: 2 
+            },
+            { 
+                question: "What are 'Props' (Properties) used for in framework architecture?", 
+                options: [
+                    "To style HTML elements directly", 
+                    "To pass data from one component to another", 
+                    "To fetch data from backend APIs", 
+                    "To store passwords securely"
+                ], 
+                answer: 1 
+            },
+            { 
+                question: "What is the strict industry rule regarding the direction of data flow using props?", 
+                options: [
+                    "Data only flows UP (Child to Parent)", 
+                    "Data flows freely in all directions", 
+                    "Data only flows DOWN (Parent to Child)", 
+                    "Data flows sideways between sibling components"
+                ], 
+                answer: 2 
+            },
+            { 
+                question: "Is a Child component allowed to modify or change the props it receives from a Parent?", 
+                options: [
+                    "Yes, at any time", 
+                    "Yes, but only if the prop is an Array", 
+                    "No, because props are strictly Read-Only", 
+                    "No, unless the prop is a String"
+                ], 
+                answer: 2 
+            },
+            { 
+                question: "What modern ES6 feature do professionals use to cleanly unpack props right inside the component's function parentheses? (e.g., `function Card({ title, price })`)", 
+                options: [
+                    "Concatenation", 
+                    "Destructuring", 
+                    "The Spread Operator", 
+                    "Arrow Functions"
+                ], 
+                answer: 1 
+            },
+            { 
+                question: "What is the industry standard naming convention for a prop that passes a function/event handler?", 
+                options: [
+                    "Starting with 'run' (e.g., runClick)", 
+                    "Starting with 'do' (e.g., doClick)", 
+                    "Starting with 'on' (e.g., onClick)", 
+                    "Starting with 'execute' (e.g., executeClick)"
+                ], 
+                answer: 2 
+            },
+            { 
+                question: "Why would you pass a Function as a prop from a Parent down to a Child component?", 
+                options: [
+                    "To apply CSS animations to the Child", 
+                    "To allow the Child to communicate an event (like a button click) back up to the Parent", 
+                    "To pause the browser's Event Loop", 
+                    "To turn the Child component into a Parent component"
+                ], 
+                answer: 1 
+            },
+            { 
+                question: "If you need to render 50 unique user profile cards on a webpage, what is the most efficient, framework-standard approach?", 
+                options: [
+                    "Write 50 separate HTML files", 
+                    "Write 50 completely different Component files", 
+                    "Build one `<UserCard />` component and reuse it 50 times by passing different data via props", 
+                    "Use Vanilla JS `document.createElement()` 50 times in a loop"
+                ], 
+                answer: 2 
+            },
+            { 
+                question: "Which of the following code snippets represents the old 'Vanilla JS' imperative way of updating UI, which we AVOID when using frameworks?", 
+                options: [
+                    "<h2>{title}</h2>", 
+                    "document.getElementById('title').innerText = 'Welcome';", 
+                    "<Title text='Welcome' />", 
+                    "return ( <div>Hello</div> );"
+                ], 
+                answer: 1 
+            },
+            { 
+                question: "What term describes the common architectural challenge of passing props through many layers of nested components to get data from the top to the bottom?", 
+                options: [
+                    "Prop Drilling", 
+                    "State Management", 
+                    "Data Sinking", 
+                    "Component Hoisting"
+                ], 
+                answer: 0 
+            }
+        ];
+        // ============================================================================
+        // ⬆️ STOP EDITING HERE ⬆️
+        // ============================================================================
+
+
+        // --- ENGINE LOGIC (DO NOT TOUCH) ---
+        let currentQuestionIndex = 0;
+        let userAnswers = new Array(quizData.length).fill(null); 
+
+        const questionText = document.getElementById('questionText');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const tracker = document.getElementById('questionTracker');
+        const progressBar = document.getElementById('progressBar');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const navGrid = document.getElementById('questionNavigator');
+
+        function loadQuestion() {
+            const currentData = quizData[currentQuestionIndex];
+            questionText.innerText = `${currentQuestionIndex + 1}. ${currentData.q || currentData.question}`;
+            tracker.innerText = `Question ${currentQuestionIndex + 1} of ${quizData.length}`;
+            const progressPercentage = ((currentQuestionIndex + 1) / quizData.length) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+
+            optionsContainer.innerText = '';
+            currentData.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = option;
+                if (userAnswers[currentQuestionIndex] === index) { btn.classList.add('selected'); }
+                btn.onclick = () => selectOption(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            prevBtn.disabled = currentQuestionIndex === 0;
+            if (currentQuestionIndex === quizData.length - 1) {
+                nextBtn.classList.add('d-none');
+                submitBtn.classList.remove('d-none');
+            } else {
+                nextBtn.classList.remove('d-none');
+                submitBtn.classList.add('d-none');
+            }
+            renderNavigator();
+        }
+
+        function selectOption(selectedIndex, buttonElement) {
+            userAnswers[currentQuestionIndex] = selectedIndex;
+            const allButtons = optionsContainer.querySelectorAll('.option-btn');
+            allButtons.forEach(btn => btn.classList.remove('selected'));
+            buttonElement.classList.add('selected');
+            renderNavigator(); 
+        }
+
+        function changeQuestion(direction) {
+            currentQuestionIndex += direction;
+            loadQuestion();
+        }
+
+        function renderNavigator() {
+            navGrid.innerHTML = '';
+            for (let i = 0; i < quizData.length; i++) {
+                const box = document.createElement('div');
+                box.className = 'nav-box';
+                box.innerText = i + 1;
+                if (i === currentQuestionIndex) box.classList.add('current');
+                if (userAnswers[i] !== null) box.classList.add('answered');
+                box.onclick = () => { currentQuestionIndex = i; loadQuestion(); };
+                navGrid.appendChild(box);
+            }
+        }
+
+        function submitQuiz() {
+            const skippedQuestions = userAnswers.filter(a => a === null).length;
+            if (skippedQuestions > 0) {
+                const confirmSubmit = confirm(`Wait! You have ${skippedQuestions} unattempted questions. Are you sure you want to submit your quiz?`);
+                if (!confirmSubmit) return; 
+            }
+
+            let score = 0;
+            for (let i = 0; i < quizData.length; i++) {
+                const correctAnswerIndex = quizData[i].answer !== undefined ? quizData[i].answer : quizData[i].correct;
+                if (userAnswers[i] === correctAnswerIndex) score++;
+            }
+            const percentage = Math.round((score / quizData.length) * 100);
+
+            document.getElementById('quizUI').style.display = 'none';
+            document.getElementById('resultsUI').style.display = 'block';
+
+            const scoreCircle = document.getElementById('scoreCircle');
+            const resultMessage = document.getElementById('resultMessage');
+            const actionButtons = document.getElementById('actionButtons');
+            
+            document.getElementById('scoreFraction').innerText = `You scored ${score} out of ${quizData.length}`;
+
+            if (percentage >= 70) {
+                scoreCircle.className = "score-circle score-pass shadow-lg";
+                scoreCircle.innerHTML = `<i class="bi bi-check-circle-fill"></i><span>${percentage}%</span>`;
+                resultMessage.innerHTML = "<strong class='text-white'>Outstanding work!</strong> You have successfully demonstrated your understanding of this module. You are ready to advance.";
+                actionButtons.innerHTML = `<button class="btn btn-success fw-bold px-5 py-3 rounded-pill shadow-lg" onclick="takeNextStep()">Take the Next Step <i class="bi bi-rocket-takeoff-fill ms-2"></i></button>`;
+            } else {
+                scoreCircle.className = "score-circle score-fail shadow-lg";
+                scoreCircle.innerHTML = `<i class="bi bi-x-circle-fill"></i><span>${percentage}%</span>`;
+                resultMessage.innerHTML = "<strong class='text-white'>Don't give up!</strong> You didn't quite hit the 70% passing mark required. Review your notes and try again when you are ready.";
+                actionButtons.innerHTML = `<button class="btn btn-danger fw-bold px-5 py-3 rounded-pill shadow-lg" onclick="retryQuiz()"><i class="bi bi-arrow-clockwise me-2"></i> Retry Quiz</button>`;
+            }
+        }
+
+        function retryQuiz() {
+            currentQuestionIndex = 0;
+            userAnswers = new Array(quizData.length).fill(null);
+            document.getElementById('resultsUI').style.display = 'none';
+            document.getElementById('quizUI').style.display = 'block';
+            loadQuestion();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function takeNextStep() {
+            if (window.self !== window.top) parent.document.querySelector('.btn-close').click();
+            else window.location.href = "https://pk.nexus-academy.site/course-room"; 
+        }
+
+        function closeQuiz() {
+            if (window.self !== window.top) parent.document.querySelector('.btn-close').click();
+            else window.location.href = "https://pk.nexus-academy.site/course-room"; 
+        }
+
+        window.onload = loadQuestion;
+    </script>
+</body>
+</html>
